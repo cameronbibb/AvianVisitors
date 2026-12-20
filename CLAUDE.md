@@ -1,0 +1,107 @@
+# AvianVisitors — Claude Instructions
+
+## What this project is
+
+A gift for my girlfriend: a bird-detection picture frame, built on my fork of Twarner491/AvianVisitors. Two Raspberry Pis work together:
+
+- **Mic** (`birdnet`) — Pi Zero 2 W (512 MB RAM) with a Movo M1 USB mic running BirdNET-Pi + the Avian Visitors overlay. Listens for birds and serves the detection API.
+- **Frame** (`birdpic`) — Pi 3 A+ with a Pimoroni Inky Impression 13.3" e-ink panel. Fetches detections from the mic, renders a collage, and pushes it to the display.
+
+Both will live at my girlfriend's house. The frame reaches the mic over her local Wi-Fi at `birdnet.local`.
+
+## Repo layout
+
+- `frame/` — the e-ink frame code. **This is where my changes go.**
+- `avian/` — Theodore's Avian Visitors overlay (the collage web UI on the mic). Leave it alone.
+- Everything else — upstream BirdNET-Pi. Leave it alone.
+- `tests/` — existing tests, including `tests/test_frame_*.py` for the frame.
+
+## Scope rule
+
+**Only modify files under `frame/` unless I explicitly ask otherwise.**
+
+Do not change anything on the mic Pi unless I ask.
+
+## Git workflow
+
+- `origin` = my fork, `upstream` = Twarner491/AvianVisitors. Work on the `avian-visitors` branch.
+- Never push to `upstream`.
+- Commit in small, working steps with clear messages. Ask before force-pushing or rewriting history.
+- To pull Theodore's updates: `git pull upstream avian-visitors`.
+
+## Testing
+
+Every feature needs all of these before you call it done:
+
+1. **Unit tests** for new logic, added under `tests/` next to the existing `test_frame_*.py` files.
+2. **Run the frame test suite** from the repo root and confirm nothing existing broke:
+
+   ```bash
+   frame/.venv/bin/python -m pytest tests/test_frame_*.py frame/ -q
+   ```
+
+   The full suite takes a little over 2 minutes. For quick checks while developing, run just the relevant test file (e.g. `frame/.venv/bin/python -m pytest tests/test_frame_birdweather.py -q`), then run the full suite before saying a feature is done.
+
+   About 57 tests are skipped on the Mac because they need root or a disposable root container (mostly installer security). That's expected; don't spend time trying to make them run.
+3. **Visual preview** on the Mac, from `frame/` with `.venv` active:
+
+   ```bash
+   python display.py --config demo.toml --preview preview.png --force
+   ```
+
+   `--preview` writes a dithered PNG instead of driving the panel. `--force` bypasses the change-detection guard. Output: `frame/preview.png`.
+
+I do the hardware checks on the real frame myself. Tell me what to look for.
+
+`demo.toml` is my local test config (BirdWeather, ZIP 40390, cache in `~/.avian-demo`). Don't commit it.
+
+## Remote access (SSH)
+
+- Username: `cameronbibb` on both Pis. SSH is key-only; passwordless sudo is enabled.
+- Via Tailscale (works from anywhere): `ssh cameronbibb@birdnet`, and `ssh cameronbibb@birdpic` once the frame is set up.
+- On my home Wi-Fi: `birdnet.local` / `birdpic.local` also work.
+- Ask before running anything that restarts services, reboots, deletes files or changes config on a Pi.
+
+## Mic Pi: current state (intentional, don't undo)
+
+- 2 GB swapfile added; Wi-Fi power saving off (NetworkManager `wifi.powersave = 2`).
+- `RECORDING_LENGTH=30` in `/etc/birdnet/birdnet.conf` (the Zero 2 W can't keep up with 15s clips).
+- Disabled to free CPU: `livestream`, `spectrogram_viewer`, `chart_viewer`, `birdnet_stats`, `web_terminal`. Live audio can't share the USB mic anyway.
+- Healthy = `ls ~/BirdSongs/StreamData | wc -l` stays around 4 and doesn't grow.
+- Don't add workloads to this Pi. It has no CPU or memory to spare.
+
+## Frame Pi: status
+
+Not set up yet (panel just arrived). Plan: Raspberry Pi OS Lite 64-bit, hostname `birdpic`, frame installer from `frame/README.md` pointed at `birdnet.local`, then my fork's `frame/` code, then Tailscale.
+
+## Hardware reference
+
+| Component | Detail |
+|---|---|
+| Panel | Pimoroni Inky Impression 13.3" (1600×1200, Spectra 6 inks) |
+| Panel orientation | Portrait — `display.py` treats it as 1200×1600 internally |
+| Panel buttons | 4 rear buttons, currently unused by the frame code |
+| Config example | `frame/config.example.toml` |
+| Demo config | `frame/demo.toml` (local only) |
+
+## Planned features (not yet built)
+
+### Plate mode
+Full-screen Audubon *Birds of America* plate (public domain) of the most-heard bird.
+- Plates live in `frame/plates/<slug>.png`, where `<slug>` matches the project's species slugs (lowercase scientific name, hyphenated: `cardinalis-cardinalis.png`).
+- Pre-sized to 1200×1600 (portrait). Letterbox wide plates rather than cropping the bird.
+- Selection: the top bird by call count that has a plate; if none have plates, fall back to the normal collage.
+- Change detection must include the chosen plate, so the frame redraws when the top bird changes, not on every small change in counts.
+- New `mode` config option: `collage` (default) or `plate`.
+
+### Mode toggle button
+Small service using `gpiod` that watches one rear Inky button, flips `mode` in the frame config, and runs `display.py --force`. Pin numbers come from Pimoroni's Inky button examples. Must survive reboots.
+
+### Wi-Fi setup QR code
+When no known network is found: start a hotspot (comitup is the likely base), draw a QR code on the Inky to join it (`qrcode` library + the existing `push_panel`), and serve a page where she picks her network. Both Pis will need her Wi-Fi.
+
+### Quiet hours
+`quiet_start = 22`, `quiet_end = 6` so the panel doesn't flash at night.
+
+### Battery (later)
+Likely a PiSugar S Plus. The plan is wake → redraw → full shutdown on a schedule, since e-ink holds its image with no power. Keep power draw in mind when touching the refresh loop.
