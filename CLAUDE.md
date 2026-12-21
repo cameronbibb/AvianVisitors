@@ -14,13 +14,19 @@ Personal details (where the Pis live, SSH access, my local demo config) are in `
 ## Repo layout
 
 - `frame/` — the e-ink frame code. **This is where my changes go.**
-- `avian/` — Theodore's Avian Visitors overlay (the collage web UI on the mic). Leave it alone.
+- `avian/` — Theodore's Avian Visitors overlay (the collage web UI on the mic). Leave it alone, except `avian/frontend/` for the plate view (see Scope rule).
 - Everything else — upstream BirdNET-Pi. Leave it alone.
 - `tests/` — existing tests, including `tests/test_frame_*.py` for the frame.
 
 ## Scope rule
 
-**Only modify files under `frame/` unless I explicitly ask otherwise.**
+Changes may go in:
+
+- **`frame/`** — anything.
+- **`avian/frontend/`** — the plate view only. Put new plate-view code in its own new files. Edits to existing `avian/frontend/` files should be minimal hooks that load or call the plate view, nothing more.
+- **`tests/`** — new test files for frame and plate-view code (e.g. `tests/test_frame_plate.py`). Don't modify existing tests unless I ask.
+
+Everything else (the rest of `avian/` and upstream BirdNET-Pi) is off limits unless I explicitly ask.
 
 Do not change anything on the mic Pi unless I ask.
 
