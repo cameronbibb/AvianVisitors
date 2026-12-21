@@ -2,12 +2,14 @@
 
 ## What this project is
 
-A gift for my girlfriend: a bird-detection picture frame, built on my fork of Twarner491/AvianVisitors. Two Raspberry Pis work together:
+A bird-detection picture frame, built on my fork of Twarner491/AvianVisitors. Two Raspberry Pis work together:
 
 - **Mic** (`birdnet`) — Pi Zero 2 W (512 MB RAM) with a Movo M1 USB mic running BirdNET-Pi + the Avian Visitors overlay. Listens for birds and serves the detection API.
 - **Frame** (`birdpic`) — Pi 3 A+ with a Pimoroni Inky Impression 13.3" e-ink panel. Fetches detections from the mic, renders a collage, and pushes it to the display.
 
-Both will live at my girlfriend's house. The frame reaches the mic over her local Wi-Fi at `birdnet.local`.
+The frame reaches the mic over the local Wi-Fi at `birdnet.local`.
+
+Personal details (where the Pis live, SSH access, my local demo config) are in `CLAUDE.local.md`, which is gitignored. Never copy them into tracked files.
 
 ## Repo layout
 
@@ -53,14 +55,11 @@ Every feature needs all of these before you call it done:
 
 I do the hardware checks on the real frame myself. Tell me what to look for.
 
-`demo.toml` is my local test config (BirdWeather, ZIP 40390, cache in `~/.avian-demo`). Don't commit it.
+`demo.toml` is my local test config (gitignored; details in `CLAUDE.local.md`). Don't commit it.
 
-## Remote access (SSH)
+## Remote access
 
-- Username: `cameronbibb` on both Pis. SSH is key-only; passwordless sudo is enabled.
-- Via Tailscale (works from anywhere): `ssh cameronbibb@birdnet`, and `ssh cameronbibb@birdpic` once the frame is set up.
-- On my home Wi-Fi: `birdnet.local` / `birdpic.local` also work.
-- Ask before running anything that restarts services, reboots, deletes files or changes config on a Pi.
+SSH details are in `CLAUDE.local.md`. Ask before running anything that restarts services, reboots, deletes files or changes config on a Pi.
 
 ## Mic Pi: current state (intentional, don't undo)
 
@@ -72,7 +71,7 @@ I do the hardware checks on the real frame myself. Tell me what to look for.
 
 ## Frame Pi: status
 
-Not set up yet (panel just arrived). Plan: Raspberry Pi OS Lite 64-bit, hostname `birdpic`, frame installer from `frame/README.md` pointed at `birdnet.local`, then my fork's `frame/` code, then Tailscale.
+Not set up yet (panel just arrived). Plan: Raspberry Pi OS Lite 64-bit, hostname `birdpic`, frame installer from `frame/README.md` pointed at `birdnet.local`, then my fork's `frame/` code, then remote access (see `CLAUDE.local.md`).
 
 ## Hardware reference
 
@@ -98,7 +97,7 @@ Full-screen Audubon *Birds of America* plate (public domain) of the most-heard b
 Small service using `gpiod` that watches one rear Inky button, flips `mode` in the frame config, and runs `display.py --force`. Pin numbers come from Pimoroni's Inky button examples. Must survive reboots.
 
 ### Wi-Fi setup QR code
-When no known network is found: start a hotspot (comitup is the likely base), draw a QR code on the Inky to join it (`qrcode` library + the existing `push_panel`), and serve a page where she picks her network. Both Pis will need her Wi-Fi.
+When no known network is found: start a hotspot (comitup is the likely base), draw a QR code on the Inky to join it (`qrcode` library + the existing `push_panel`), and serve a page where the owner picks their network. Both Pis will need the home Wi-Fi.
 
 ### Quiet hours
 `quiet_start = 22`, `quiet_end = 6` so the panel doesn't flash at night.
