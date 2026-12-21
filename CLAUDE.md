@@ -32,7 +32,8 @@ Do not change anything on the mic Pi unless I ask.
 
 ## Git workflow
 
-- `origin` = my fork, `upstream` = Twarner491/AvianVisitors. Work on the `avian-visitors` branch.
+- `origin` = my standalone repo (cameronbibb/AvianVisitors, not a GitHub fork), `upstream` = Twarner491/AvianVisitors. Work on the `avian-visitors` branch.
+- Because `origin` isn't a GitHub fork, pull requests to Theodore's repo can't be opened from it. To contribute something upstream, make a separate fork just for that pull request.
 - Never push to `upstream`.
 - Commit in small, working steps with clear messages. Ask before force-pushing or rewriting history.
 - To pull Theodore's updates: `git pull upstream avian-visitors`.
