@@ -1,5 +1,7 @@
 # AvianVisitors
 
+> **About this repo:** this is a personal build based on [Avian Visitors](https://github.com/Twarner491/AvianVisitors) by Teddy Warner, which builds on [BirdNET-Pi](https://github.com/mcguirepr89/BirdNET-Pi) by Patrick McGuire and contributors (maintained at [Nachtzuster/BirdNET-Pi](https://github.com/Nachtzuster/BirdNET-Pi)). My changes are mainly in [`frame/`](frame/). Everything below is the original Avian Visitors README. Licensed CC BY-NC-SA 4.0, like the original (see [License](#license)).
+
 *A live bird collage from your window.*
 
 See it running at [bird.onethreenine.net](https://bird.onethreenine.net).
