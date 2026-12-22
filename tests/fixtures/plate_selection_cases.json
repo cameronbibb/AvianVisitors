@@ -1,0 +1,116 @@
+{
+  "_comment": "Shared plate-selection cases. Used by tests/plate_view.test.js (website) and, later, the frame's Python tests, so both pick the same plate. Rule: keep species whose slug has a valid index entry; sort by n desc (missing/0 counts as 1, like display.py), then last_seen desc, then sci ascending by code point; first wins, else null.",
+  "index": {
+    "version": 1,
+    "plates": {
+      "cardinalis-cardinalis": {"file": "cardinalis-cardinalis.jpg", "title": "Cardinal Grosbeak", "plate": 159},
+      "thryothorus-ludovicianus": {"file": "thryothorus-ludovicianus.jpg", "title": "Great Carolina Wren", "plate": 78},
+      "cyanocitta-cristata": {"file": "cyanocitta-cristata.jpg", "title": "Blue Jay", "plate": 102},
+      "turdus-migratorius": {"file": "turdus-migratorius.jpg", "title": "American Robin", "plate": 131},
+      "broken-entry-no-file": {"title": "No file"},
+      "broken-entry-bad-file": {"file": "../etc/passwd", "title": "Bad path"},
+      "broken-entry-not-object": "cardinal.jpg"
+    }
+  },
+  "cases": [
+    {
+      "name": "top bird has a plate",
+      "species": [
+        {"sci": "Cardinalis cardinalis", "com": "Northern Cardinal", "n": 42, "last_seen": "2026-12-21 08:00:00"},
+        {"sci": "Turdus migratorius", "com": "American Robin", "n": 10, "last_seen": "2026-12-21 09:00:00"}
+      ],
+      "expect": "cardinalis-cardinalis"
+    },
+    {
+      "name": "top bird has no plate, next bird with one wins",
+      "species": [
+        {"sci": "Poecile carolinensis", "com": "Carolina Chickadee", "n": 90, "last_seen": "2026-12-21 10:00:00"},
+        {"sci": "Cyanocitta cristata", "com": "Blue Jay", "n": 12, "last_seen": "2026-12-21 07:00:00"},
+        {"sci": "Turdus migratorius", "com": "American Robin", "n": 3, "last_seen": "2026-12-21 11:00:00"}
+      ],
+      "expect": "cyanocitta-cristata"
+    },
+    {
+      "name": "input order does not matter",
+      "species": [
+        {"sci": "Turdus migratorius", "com": "American Robin", "n": 3, "last_seen": "2026-12-21 11:00:00"},
+        {"sci": "Thryothorus ludovicianus", "com": "Carolina Wren", "n": 30, "last_seen": "2026-12-21 06:00:00"}
+      ],
+      "expect": "thryothorus-ludovicianus"
+    },
+    {
+      "name": "tie on n broken by most recent last_seen",
+      "species": [
+        {"sci": "Cardinalis cardinalis", "com": "Northern Cardinal", "n": 20, "last_seen": "2026-12-21 08:00:00"},
+        {"sci": "Turdus migratorius", "com": "American Robin", "n": 20, "last_seen": "2026-12-21 09:30:00"}
+      ],
+      "expect": "turdus-migratorius"
+    },
+    {
+      "name": "tie on n and last_seen broken by sci ascending",
+      "species": [
+        {"sci": "Turdus migratorius", "com": "American Robin", "n": 5, "last_seen": "2026-12-21 09:00:00"},
+        {"sci": "Cyanocitta cristata", "com": "Blue Jay", "n": 5, "last_seen": "2026-12-21 09:00:00"}
+      ],
+      "expect": "cyanocitta-cristata"
+    },
+    {
+      "name": "no species heard",
+      "species": [],
+      "expect": null
+    },
+    {
+      "name": "no species has a plate",
+      "species": [
+        {"sci": "Poecile carolinensis", "com": "Carolina Chickadee", "n": 9, "last_seen": "2026-12-21 10:00:00"},
+        {"sci": "Sitta carolinensis", "com": "White-breasted Nuthatch", "n": 4, "last_seen": "2026-12-21 10:05:00"}
+      ],
+      "expect": null
+    },
+    {
+      "name": "odd sci text still slugifies to the plate",
+      "species": [
+        {"sci": "  CARDINALIS   Cardinalis ", "com": "Northern Cardinal", "n": 2, "last_seen": "2026-12-21 08:00:00"}
+      ],
+      "expect": "cardinalis-cardinalis"
+    },
+    {
+      "name": "missing or zero n counts as 1, so a real count of 2 beats it",
+      "species": [
+        {"sci": "Cardinalis cardinalis", "com": "Northern Cardinal", "last_seen": "2026-12-21 12:00:00"},
+        {"sci": "Turdus migratorius", "com": "American Robin", "n": 0, "last_seen": "2026-12-21 12:30:00"},
+        {"sci": "Cyanocitta cristata", "com": "Blue Jay", "n": 2, "last_seen": "2026-12-21 01:00:00"}
+      ],
+      "expect": "cyanocitta-cristata"
+    },
+    {
+      "name": "missing or zero n tie broken by last_seen",
+      "species": [
+        {"sci": "Cardinalis cardinalis", "com": "Northern Cardinal", "last_seen": "2026-12-21 12:00:00"},
+        {"sci": "Turdus migratorius", "com": "American Robin", "n": 0, "last_seen": "2026-12-21 12:30:00"}
+      ],
+      "expect": "turdus-migratorius"
+    },
+    {
+      "name": "malformed index entries are never chosen",
+      "species": [
+        {"sci": "Broken entry no file", "com": "x", "n": 99, "last_seen": "2026-12-21 12:00:00"},
+        {"sci": "Broken entry bad file", "com": "x", "n": 98, "last_seen": "2026-12-21 12:00:00"},
+        {"sci": "Broken entry not object", "com": "x", "n": 97, "last_seen": "2026-12-21 12:00:00"},
+        {"sci": "Turdus migratorius", "com": "American Robin", "n": 1, "last_seen": "2026-12-21 12:00:00"}
+      ],
+      "expect": "turdus-migratorius"
+    },
+    {
+      "name": "malformed species rows are skipped",
+      "species": [
+        null,
+        "Cardinalis cardinalis",
+        {"com": "No sci", "n": 50},
+        {"sci": "", "n": 50},
+        {"sci": "Cardinalis cardinalis", "com": "Northern Cardinal", "n": "7", "last_seen": "2026-12-21 08:00:00"}
+      ],
+      "expect": "cardinalis-cardinalis"
+    }
+  ]
+}

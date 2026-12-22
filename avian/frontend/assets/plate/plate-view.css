@@ -1,0 +1,161 @@
+/* Plate view (#v3). Owns everything about the fourth tab; styles.css is not
+   touched. Uses the site's tokens so light and dark both follow the theme. */
+
+.view#v3 {
+  display: flex;
+  overflow: hidden;
+  padding: 8px 32px 88px;
+}
+@media (max-width: 700px) {
+  .view#v3 { padding: 6px 16px calc(80px + env(safe-area-inset-bottom, 0px)); }
+}
+
+.plate-view {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.plate-figure {
+  margin: 0;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  max-width: 920px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+/* The frame takes the room left over after the caption; the image is fitted
+   inside it at its own aspect ratio, so nothing is ever cropped. */
+.plate-frame {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+.plate-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  /* The empty letterbox area is transparent, so the shadow hugs the paper. */
+  filter: drop-shadow(0 1px 1px rgba(26, 22, 18, .10)) drop-shadow(0 10px 24px rgba(26, 22, 18, .10));
+  opacity: 0;
+  transition: opacity 420ms ease;
+}
+.plate-view[data-state="ready"] .plate-img { opacity: 1; }
+:root[data-theme="dark"] .plate-img {
+  filter: brightness(.9) drop-shadow(0 10px 28px rgba(0, 0, 0, .55));
+}
+
+.plate-caption {
+  flex: 0 0 auto;
+  text-align: center;
+  max-width: 34em;
+  opacity: 0;
+  transition: opacity 420ms ease;
+}
+.plate-view[data-state="ready"] .plate-caption { opacity: 1; }
+
+.plate-name {
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0 0 6px;
+  font: italic 400 clamp(19px, 2.2vw, 26px)/1.15 ui-serif, "Iowan Old Style", Georgia, serif;
+  color: var(--ink);
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+  transition: text-decoration-color 160ms ease, opacity 160ms ease;
+}
+.plate-name:hover,
+.plate-name:focus-visible { text-decoration-color: currentColor; }
+.plate-name:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 4px; border-radius: 2px; }
+.plate-name[aria-busy="true"] { opacity: .55; cursor: progress; }
+
+.plate-meta,
+.plate-count,
+.plate-credit {
+  margin: 0;
+  font: 10px/1.6 ui-monospace, "SF Mono", Menlo, monospace;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.plate-credit {
+  margin-top: 2px;
+  color: var(--ink-soft);
+  letter-spacing: .08em;
+  text-transform: none;
+}
+.plate-credit i { font-style: italic; }
+.plate-credit a { color: inherit; text-underline-offset: 2px; }
+.plate-credit a:hover { color: var(--ink); }
+
+/* Loading, empty and error states replace the figure with one quiet line. */
+.plate-message {
+  margin: 0;
+  max-width: 28em;
+  text-align: center;
+  font: italic 400 clamp(15px, 1.6vw, 19px)/1.45 ui-serif, "Iowan Old Style", Georgia, serif;
+  color: var(--ink-2);
+}
+.plate-to-collage {
+  display: block;
+  margin: 10px auto 0;
+  background: none;
+  border: 0;
+  padding: 4px 2px;
+  font: 10px/1.4 ui-monospace, "SF Mono", Menlo, monospace;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--ink);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+.plate-to-collage[hidden] { display: none; }
+.plate-view[data-state="empty"] .plate-figure,
+.plate-view[data-state="error"] .plate-figure,
+.plate-view[data-state="idle"] .plate-figure { display: none; }
+.plate-view[data-state="loading"] .plate-message,
+.plate-view[data-state="ready"] .plate-message { display: none; }
+
+/* The plate always covers the last 24 hours, like the frame, so the window
+   picker would only mislead while this tab is showing. */
+body.plate-view-active .top .window-pick {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@media (max-width: 700px) {
+  .plate-figure { gap: 10px; }
+  .plate-meta, .plate-count, .plate-credit { font-size: 9px; }
+}
+/* Short, wide screens (a phone on its side): the caption moves beside the
+   plate so the picture keeps the height. */
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+  .view#v3 { padding-top: 4px; padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+  .plate-figure { flex-direction: row; justify-content: center; gap: 22px; max-width: none; }
+  .plate-frame { flex: 0 1 auto; height: 100%; width: auto; aspect-ratio: 1200 / 1457; }
+  .plate-caption { text-align: left; max-width: 15em; }
+  .plate-name { font-size: 20px; }
+  /* Give the plate the title's height too; only while this tab is showing. */
+  body.plate-view-active .static-head .pre { display: none; }
+  body.plate-view-active .static-head h1 { font-size: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plate-img, .plate-caption { transition: none; }
+}
