@@ -1,0 +1,40 @@
+{
+  "_comment": "Fake 24-hour recent API response for frame/dev_site.py and tests/test_plate_view_browser.py.",
+  "species": [
+    {
+      "sci": "Cardinalis cardinalis",
+      "com": "Northern Cardinal",
+      "n": 42,
+      "best_conf": 0.97,
+      "last_seen": "2026-12-22 09:55:00"
+    },
+    {
+      "sci": "Cyanocitta cristata",
+      "com": "Blue Jay",
+      "n": 27,
+      "best_conf": 0.95,
+      "last_seen": "2026-12-22 08:30:00"
+    },
+    {
+      "sci": "Thryothorus ludovicianus",
+      "com": "Carolina Wren",
+      "n": 19,
+      "best_conf": 0.91,
+      "last_seen": "2026-12-22 07:05:00"
+    },
+    {
+      "sci": "Sitta carolinensis",
+      "com": "White-breasted Nuthatch",
+      "n": 14,
+      "best_conf": 0.88,
+      "last_seen": "2026-12-22 09:12:00"
+    },
+    {
+      "sci": "Turdus migratorius",
+      "com": "American Robin",
+      "n": 8,
+      "best_conf": 0.9,
+      "last_seen": "2026-12-22 06:50:00"
+    }
+  ]
+}
