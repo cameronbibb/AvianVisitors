@@ -21,6 +21,7 @@ var p=preference();d.setAttribute('data-theme',p==='light'||p==='dark'?p:systemT
   <link rel="stylesheet" href="./stamp-batch-a.css?v=r257">
     <link rel="stylesheet" href="./stamp-batch-b.css?v=r319">
   <link rel="stylesheet" href="./stamp-batch-c.css?v=r231">
+  <link rel="stylesheet" href="./assets/plate/plate-view.css?v=1">
 </head>
 <body>
 <!-- Pill in the top-left slot, only visible on admin overlays
@@ -223,6 +224,9 @@ var p=preference();d.setAttribute('data-theme',p==='light'||p==='dark'?p:systemT
       <div class="atlas-grid" id="atlasGrid"></div>
     </section>
 
+    <!-- ========== View 4 - Audubon plate (assets/plate/plate-view.js) ========== -->
+    <section class="view" id="v3" aria-label="Audubon plate"></section>
+
   </div>
   <div class="educator-data-loading-state" id="educatorDataLoading" role="status" aria-live="polite" hidden>loading birds...</div>
 </main>
@@ -327,6 +331,7 @@ var p=preference();d.setAttribute('data-theme',p==='light'||p==='dark'?p:systemT
   <button type="button" data-i="0" aria-current="true">collage</button>
   <button type="button" data-i="1">stats</button>
   <button type="button" data-i="2">atlas</button>
+  <button type="button" data-i="3">plate</button>
 </nav>
 
 
@@ -398,7 +403,8 @@ var p=preference();d.setAttribute('data-theme',p==='light'||p==='dark'?p:systemT
 <script src="./stamp-batch-a.js?v=r341"></script>
   <script src="./stamp-batch-b.js?v=r318"></script>
 <script src="./stamp-batch-c.js?v=r235"></script>
+<script src="./assets/plate/plate-view.js?v=1"></script>
 <script src="./bundle-ui.js?v=r13"></script>
-<script src="./apt.js?v=r245"></script>
+<script src="./apt.js?v=r245-plate1"></script>
 </body>
 </html>
