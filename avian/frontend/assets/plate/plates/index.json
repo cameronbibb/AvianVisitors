@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "plates": {
+    "cardinalis-cardinalis": {
+      "file": "cardinalis-cardinalis.jpg",
+      "title": "Cardinal Grosbeak",
+      "plate": 159,
+      "width": 1200,
+      "height": 1457,
+      "source": "https://www.audubon.org/birds-of-america/cardinal-grosbeak"
+    },
+    "cyanocitta-cristata": {
+      "file": "cyanocitta-cristata.jpg",
+      "title": "Blue Jay",
+      "plate": 102,
+      "width": 1200,
+      "height": 1457,
+      "source": "https://www.audubon.org/birds-of-america/blue-jay"
+    },
+    "thryothorus-ludovicianus": {
+      "file": "thryothorus-ludovicianus.jpg",
+      "title": "Great Carolina Wren",
+      "plate": 78,
+      "width": 1200,
+      "height": 1457,
+      "source": "https://www.audubon.org/birds-of-america/great-carolina-wren"
+    },
+    "turdus-migratorius": {
+      "file": "turdus-migratorius.jpg",
+      "title": "American Robin",
+      "plate": 131,
+      "width": 1200,
+      "height": 1458,
+      "source": "https://www.audubon.org/birds-of-america/american-robin"
+    }
+  }
+}
