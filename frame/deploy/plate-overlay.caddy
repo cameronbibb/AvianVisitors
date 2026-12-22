@@ -1,0 +1,9 @@
+# Plate view (avian/frontend/assets/plate/): publish only its own files.
+# Installed on the mic as /etc/caddy/avian-site-overlay.caddy (root:caddy 0640);
+# scripts/update_caddyfile.sh imports that file at the top of the site block.
+# If the mic already has an overlay, append this block to it instead.
+@publicPlate path_regexp publicPlate ^/assets/plate/(?:plates/)?[a-z0-9][a-z0-9-]*[.](?:js|css|jpg|json)$
+handle @publicPlate {
+	header X-Content-Type-Options "nosniff"
+	file_server
+}
