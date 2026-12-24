@@ -44,6 +44,17 @@ mat = 0.0              # extra shrink of the content inside the A5 opening (0 = 
 opening = 0.7071       # opening height as a panel fraction; raise toward 0.98 for a bare panel
 # panel = "el133uf1"   # force the 13.3" driver if auto-detect ever fails
 
+# --- What the panel shows ----------------------------------------------------
+# "collage" (the default) or "plate": the Audubon Birds of America plate of the
+# most-heard bird, full screen with no caption, chosen exactly as the website's
+# plate tab chooses it. The panel redraws when the chosen plate changes, not
+# when call counts do. If no bird heard has a plate, or a plate can't be
+# loaded, the collage is shown and the reason is logged. A plate already up
+# rides out network hiccups for up to 6 hours before the collage takes over.
+# mode = "plate"
+# plate_margin = 0.0   # blank border on every side, as a fraction of panel width (0.05 = 60 px; up to 0.4)
+# plates_url = ""      # "" = the mic's plates (or this checkout's, with BirdWeather); or a URL or folder
+
 # --- Refresh cadence --------------------------------------------------------
 # The panel refreshes only when the species set or a count bracket changes,
 # plus a daily heal. Quiet hours are off so nocturnal detections still show;

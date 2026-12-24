@@ -1,0 +1,12 @@
+# Plate mode against frame/dev_site.py on this computer, for --preview checks.
+#   terminal 1: .venv/bin/python dev_site.py --fixture ../tests/fixtures/plate_site_cardinal.json
+#   terminal 2: .venv/bin/python display.py --config dev-plate.toml --preview preview.png --force
+# Swap in plate_site_none.json (or _empty) to see the collage fallback.
+base_url = "http://127.0.0.1:8000"
+shoot = true
+mode = "plate"
+plate_margin = 0.0     # try 0.06 to see a mat border
+timeout = 60
+state = "~/.avian-dev-plate/state.json"
+cache = "~/.avian-dev-plate"
+bundle_root = "~/.avian-dev-plate/bundles"
