@@ -106,6 +106,18 @@ def signature(species, scope=""):
     return hashlib.sha256(json.dumps(material).encode()).hexdigest()[:16]
 
 
+def collage_signature(cfg, species, bundle=None):
+    """The collage's change signature: species and count brackets, scoped to
+    the BirdWeather source, mixed with the active bundle's selection."""
+    scope = birdweather_signature_scope(cfg) if cfg.get("species_source") == "birdweather" else ""
+    sig = signature(species, scope)
+    if bundle is not None:
+        sig = hashlib.sha256(
+            (sig + ":" + bundle.reference.get("selection_revision", bundle.reference["revision"])).encode()
+        ).hexdigest()[:16]
+    return sig
+
+
 def birdweather_locator(cfg):
     """Return (kind, value) for the one configured BirdWeather source."""
     station = cfg.get("bw_station_id")
@@ -433,12 +445,7 @@ def run(cfg, preview=None, force=False, use_signature=True, mat_box=False):
                 _auth(cfg),
                 drawable=None if bundle is None else bundle.drawable_slugs,
             )
-            scope = birdweather_signature_scope(cfg) if cfg.get("species_source") == "birdweather" else ""
-            sig = signature(species, scope)
-            if bundle is not None:
-                sig = hashlib.sha256(
-                    (sig + ":" + bundle.reference.get("selection_revision", bundle.reference["revision"])).encode()
-                ).hexdigest()[:16]
+            sig = collage_signature(cfg, species, bundle)
         except Exception as e:
             print(f"signature fetch failed: {e}", file=sys.stderr)  # treat as no change
     heal_due = now - state.get("last_refresh", 0) >= cfg["heal_hours"] * 3600
@@ -456,12 +463,7 @@ def run(cfg, preview=None, force=False, use_signature=True, mat_box=False):
         capture = {}
         img = fit_panel(obtain_image(cfg, species, bundle, capture=capture))
         if "species" in capture:
-            scope = birdweather_signature_scope(cfg) if cfg.get("species_source") == "birdweather" else ""
-            sig = signature(capture["species"], scope)
-            if bundle is not None:
-                sig = hashlib.sha256(
-                    (sig + ":" + bundle.reference.get("selection_revision", bundle.reference["revision"])).encode()
-                ).hexdigest()[:16]
+            sig = collage_signature(cfg, capture["species"], bundle)
     except Exception as e:
         print(f"could not get image: {e}", file=sys.stderr)  # keep last panel image
         return False
