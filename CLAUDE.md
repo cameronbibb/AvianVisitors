@@ -90,9 +90,9 @@ Not set up yet (panel just arrived). Plan: Raspberry Pi OS Lite 64-bit, hostname
 | Config example | `frame/config.example.toml` |
 | Demo config | `frame/demo.toml` (local only) |
 
-## Planned features (not yet built)
+## Features in progress
 
-### Plate mode
+### Plate mode (built on branch `plate-view`, not yet deployed)
 Full-screen Audubon *Birds of America* plate (public domain) of the most-heard bird over the last 24 hours (the frame's window).
 - **Website (Part A, built on branch `plate-view`):** fourth tab "plate", code in `avian/frontend/assets/plate/` (`plate-view.js`, `plate-view.css`). Hooks in existing files are kept minimal: `index.html` (tab, section, CSS/JS tags; `plate-view.js` loads before `bundle-ui.js`, which must stay directly before `apt.js`) and four one-line edits in `apt.js` (`VIEW_TITLES`, `go()` clamp + `avian:view` event, scroll list).
 - **Plates:** `avian/frontend/assets/plate/plates/<slug>.jpg` plus `index.json` listing them. `<slug>` matches the project's species slugs (lowercase scientific name, hyphenated: `cardinalis-cardinalis.jpg`). Unpadded JPEG, sRGB, quality 88, fit within 1200×1600 at the plate's own aspect ratio; the website letterboxes with CSS and the frame pads with its paper colour. Add plates with `frame/make_plate.py`.
@@ -100,7 +100,14 @@ Full-screen Audubon *Birds of America* plate (public domain) of the most-heard b
 - **Mic serving:** the mic's Caddy only serves allowlisted files. The plate rule lives in `frame/deploy/plate-overlay.caddy`, installed on the mic as `/etc/caddy/avian-site-overlay.caddy` (root:caddy 0640), which `scripts/update_caddyfile.sh` imports. Don't edit `update_caddyfile.sh` for this.
 - **Deploying to the mic:** `scripts/update_birdnet.sh` (also the weekly auto-update) refuses a non-official origin, other branches and local commits, so deploy manually on a separate `cameron-live` branch from the fork, leaving `origin`/`avian-visitors` untouched. Ask before doing anything on the mic.
 - **Local testing:** `frame/.venv/bin/python frame/dev_site.py --fixture tests/fixtures/plate_site_cardinal.json` (or `--zip <ZIP>` for live BirdWeather data; `--lan` to open it on a phone). Plate tests: `node --test tests/plate_view.test.js` and `frame/.venv/bin/python -m pytest tests/test_plate_assets.py tests/test_plate_view_browser.py -q`. Also run every `tests/smoke_*.mjs` with `node` when touching `index.html` or `apt.js`.
-- **Frame (Part B, not built):** new `mode` config option, `collage` (default) or `plate`. Change detection must key on the chosen plate, so the frame redraws when the top bird changes, not on every small change in counts.
+- **Frame (Part B, built):** `frame/plate.py`, loaded by `display.py` only when `mode = "plate"`. Config keys: `mode` (`collage` default, or `plate`), `plate_margin` (border as a fraction of panel width, 0–0.4), `plates_url` (default: the mic's `/assets/plate/plates/`, or the checkout's copy in BirdWeather mode). The frame shows only the plate, as large as fits without cropping, on the plate's own paper colour.
+  - Change detection keys on the chosen plate (`plate:` signature), so counts alone never redraw; switching mode always redraws. Quiet hours and `heal_hours` apply as in collage mode.
+  - Fallback to the collage uses a `plate-fallback:` + collage signature, so it is drawn once, not every run. Permanent problems (4xx, bad index, any image decode failure, no bird with a plate) fall back at once. Temporary ones (timeout, refused connection, 5xx) keep a plate that is already showing for up to 6 hours; the outage start is in `{cache}/plate-outage.json`, written only in plate mode.
+  - Collage mode must stay byte-for-byte the same path: never import `plate.py` there, and keep `save_state(path, sig, when)` at three arguments.
+  - Tests: `frame/.venv/bin/python -m pytest tests/test_frame_plate.py -q` (included in the frame suite). Mac preview: run `dev_site.py` as above, then from `frame/`: `.venv/bin/python display.py --config dev-plate.toml --preview preview.png --force`.
+- **Known upstream failure:** `tests/smoke_bundle_catalog_parity.mjs` expects 12 regional packs but upstream's catalog now has 14. It fails on upstream too; leave it alone.
+
+## Planned features (not yet built)
 
 ### Mode toggle button
 Small service using `gpiod` that watches one rear Inky button, flips `mode` in the frame config, and runs `display.py --force`. Pin numbers come from Pimoroni's Inky button examples. Must survive reboots.
