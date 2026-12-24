@@ -66,6 +66,9 @@ DEFAULTS = {
     "bundle_root": "~/.birdframe/bundles",
     "timeout": 180,      # seconds; a Zero 2 W needs ~70-120s to shoot the collage
     "basic_user": None, "basic_pass": None,
+    "mode": "collage",      # or "plate": the Audubon plate of the most-heard bird (see plate.py)
+    "plate_margin": 0.0,    # plate mode: blank border on every side, as a fraction of panel width
+    "plates_url": "",       # plate mode: "" = the mic's plates (or this checkout's, for BirdWeather)
 }
 
 
@@ -427,7 +430,18 @@ def obtain_image(cfg, species=None, bundle=None, *, capture=None):
     return get_image(src, cfg["timeout"], _auth(cfg))
 
 
+def plate_mode(cfg):
+    mode = cfg.get("mode", "collage")
+    if mode == "plate":
+        return True
+    if mode != "collage":
+        print(f'mode must be "collage" or "plate", not {mode!r}; using collage', file=sys.stderr)
+    return False
+
+
 def run(cfg, preview=None, force=False, use_signature=True, mat_box=False):
+    if plate_mode(cfg):
+        return run_plate(cfg, preview, force, use_signature, mat_box)
     now = time.time()
     state = load_state(cfg["state"])
     sig = None
@@ -483,6 +497,139 @@ def run(cfg, preview=None, force=False, use_signature=True, mat_box=False):
     save_state(cfg["state"], sig if sig is not None else state.get("signature"), now)
     print("panel updated")
     return True
+
+
+# A plate already on the panel survives temporary fetch failures this long
+# before the frame gives up and shows the collage.
+PLATE_OUTAGE_GRACE = 6 * 3600
+
+
+def run_plate(cfg, preview=None, force=False, use_signature=True, mat_box=False):
+    """Plate mode. Same gate as the collage (quiet hours, change, daily heal,
+    --force/--preview), keyed on the chosen plate instead of call counts.
+    Anything that stops the plate shows the collage, with a
+    "plate-fallback:" signature so it is drawn once, not every run."""
+    import plate
+
+    now = time.time()
+    state = load_state(cfg["state"])
+    shown = state.get("signature") or ""
+    try:
+        from bundle_runtime import active_bundle
+        bundle = active_bundle(cfg.get("bundle_root"))
+    except Exception as error:
+        print(f"active bundle validation failed: {error}", file=sys.stderr)
+        return False
+    gate = not force and not preview
+    if gate and in_quiet_hours(cfg, datetime.now().hour):
+        print("quiet hours; skip")
+        return True
+
+    auth = _auth(cfg)
+    src = plate.plates_source(cfg)
+    margin = plate.plate_margin(cfg)
+    outage = plate.Outage(cfg["cache"])
+    heal_due = now - state.get("last_refresh", 0) >= cfg["heal_hours"] * 3600
+    temporary = []  # temporary failures seen this run
+
+    def fallback(rows):
+        if rows is None:  # no bird list: a sentinel no computed signature matches
+            return "plate-fallback:unknown"
+        return "plate-fallback:" + collage_signature(cfg, rows, bundle)
+
+    def keep_plate(problem):
+        """Note a failure; True if the plate on the panel should stay up."""
+        if not problem.temporary:
+            return False
+        temporary.append(problem)
+        if preview:
+            return False
+        since = outage.since()
+        if since is None:
+            since = now
+            outage.start(now)
+        if force or not shown.startswith("plate:"):
+            return False
+        if now - since > PLATE_OUTAGE_GRACE:
+            print(f"plate mode: failing for over {PLATE_OUTAGE_GRACE // 3600} hours", file=sys.stderr)
+            return False
+        print(f"plate mode: {problem}; keeping the current plate, retrying next run", file=sys.stderr)
+        return True
+
+    try:
+        species = choice = problem = None
+        try:
+            species = fetch_species(cfg, auth, drawable=None if bundle is None else bundle.drawable_slugs)
+        except Exception as e:
+            problem = plate.PlateError(f"could not fetch the bird list ({e})", plate.classify(e))
+        if species is not None:
+            try:
+                choice = plate.select_plate(species, plate.load_index(src, cfg["timeout"], auth))
+                if choice is None:
+                    problem = plate.PlateError("no bird heard has a plate" if species else "no birds heard")
+            except plate.PlateError as e:
+                problem = e
+        if problem is not None and keep_plate(problem):
+            return True
+        if choice is not None:
+            wanted = plate.plate_signature(choice["slug"], choice["plate"])
+        else:
+            print(f"plate mode: {problem}; showing the collage", file=sys.stderr)
+            # Without a bird list nothing can be compared: like the collage,
+            # treat that as no change (the daily heal still redraws).
+            wanted = None if species is None else fallback(species)
+
+        changed = (not use_signature) or (wanted is not None and wanted != state.get("signature"))
+        if gate:
+            if not changed and not heal_due:
+                print("no change; skip")
+                return True
+            print("refresh:", "changed" if changed else "heal")
+
+        img = None
+        if choice is not None:
+            try:
+                data = plate.load_image(src, choice["plate"], cfg["timeout"], auth)
+                img = plate.compose(plate.decode_plate(data, choice["plate"]["file"]), margin)
+            except plate.PlateError as e:
+                if keep_plate(e):
+                    return True
+                print(f"plate mode: {e}; showing the collage", file=sys.stderr)
+                wanted = fallback(species)
+                if gate and wanted == state.get("signature") and not heal_due:
+                    print("no change; skip")  # this fallback is already up
+                    return True
+        if img is None:
+            try:
+                capture = {}
+                img = fit_panel(obtain_image(cfg, species, bundle, capture=capture))
+                if "species" in capture:
+                    wanted = fallback(capture["species"])
+            except Exception as e:
+                print(f"could not get image: {e}", file=sys.stderr)  # keep last panel image
+                return False
+            img = mat_and_center(img, cfg["mat"], cfg["opening"])
+            if wanted is None or not wanted.startswith("plate-fallback:"):
+                wanted = fallback(None)
+
+        if preview:
+            out = quantize_spectra6(img)
+            if mat_box:
+                _draw_mat_box(out, cfg["opening"])
+            out.save(preview)
+            print(f"wrote preview {preview}")
+            return True
+        try:
+            push_panel(img, cfg["rotate"], cfg["saturation"], cfg.get("panel", ""))
+        except Exception as e:
+            print(f"panel push failed: {e}", file=sys.stderr)
+            return False
+        save_state(cfg["state"], wanted, now)
+        print("panel updated")
+        return True
+    finally:
+        if not temporary and not preview:
+            outage.clear()
 
 
 def load_config(path):
