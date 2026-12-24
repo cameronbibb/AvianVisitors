@@ -6,11 +6,12 @@ Serves the checkout's avian/frontend exactly as the mic links it (index.html at
 
   birdnet-api.php?action=recent  -> a fixture's species list (--fixture), or live
                                     BirdWeather detections near a ZIP (--zip)
+  bundle-assets.php              -> 404, so the collage uses the included dims/masks
   other API calls                -> {} (the same stand-in shoot.py uses)
   cutout.php / illustrations     -> the local illustration, else GitHub's copy
 
   python dev_site.py --fixture ../tests/fixtures/plate_site_cardinal.json
-  python dev_site.py --zip 40390 --lan      # reachable from a phone on the same Wi-Fi
+  python dev_site.py --zip 94107 --lan      # reachable from a phone on the same Wi-Fi
 
 --hold-atlas keeps the `lifelist` call (the Atlas's data) waiting until
 /__release is requested, to test what the page does before the Atlas has
@@ -26,6 +27,7 @@ import os
 import pathlib
 import re
 import socket
+import subprocess
 import sys
 import threading
 import urllib.parse
@@ -138,6 +140,12 @@ def make_handler(get_species, hold_atlas):
                 return self.illustration(slug)
             if path.startswith("/avian/assets/illustrations/") and path.endswith(".png"):
                 return self.illustration(path.rsplit("/", 1)[1][:-4])
+            if path == "/avian/api/bundle-assets.php":
+                # Like a station from before downloadable bundles: the collage
+                # then uses the included dims.json/masks.json, which are here.
+                # Empty body: apt.js never reads a 404's body, and an unread
+                # one keeps the request open in Chromium (no network idle).
+                return self.send(404)
             if path.startswith("/avian/api/"):
                 return self.send_json({})
             if path in ("/favicon.png", "/favicon.ico"):
@@ -160,6 +168,30 @@ class QuietServer(ThreadingHTTPServer):
         if isinstance(sys.exc_info()[1], (BrokenPipeError, ConnectionResetError)):
             return
         super().handle_error(request, client_address)
+
+
+def lan_addresses():
+    """Names a phone on the same Wi-Fi can reach: the Bonjour .local name
+    (socket.gethostname() is often a bare name phones can't resolve) and the
+    LAN IP, found by asking the OS which interface would route outward (a UDP
+    connect sends no packets)."""
+    out = []
+    try:
+        name = subprocess.run(["scutil", "--get", "LocalHostName"], capture_output=True,
+                              text=True, timeout=2).stdout.strip()
+        if name:
+            out.append(f"{name}.local")
+    except (OSError, subprocess.SubprocessError):
+        pass
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("10.255.255.255", 1))
+            ip = s.getsockname()[0]
+        if not ip.startswith("127."):
+            out.append(ip)
+    except OSError:
+        pass
+    return out or [socket.gethostname()]
 
 
 def serve(get_species, host="127.0.0.1", port=8000, hold_atlas=False):
@@ -185,8 +217,10 @@ def main():
     httpd = serve(species_source(a), host, a.port, a.hold_atlas)
     print(f"serving http://127.0.0.1:{httpd.server_address[1]}/", flush=True)
     if a.lan:
-        print(f"on your phone: http://{socket.gethostname()}:{httpd.server_address[1]}/"
-              " (same Wi-Fi; macOS may ask to allow incoming connections)", flush=True)
+        port = httpd.server_address[1]
+        for address in lan_addresses():
+            print(f"on your phone: http://{address}:{port}/", flush=True)
+        print("(same Wi-Fi; macOS may ask to allow incoming connections)", flush=True)
     try:
         threading.Event().wait()
     except KeyboardInterrupt:
